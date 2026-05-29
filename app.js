@@ -674,8 +674,58 @@ function getFilteredData() {
     return data;
 }
 
+// Filter and search computation EXCEPT for a specific column (used for cascading filters)
+function getFilteredDataExcept(exceptCol) {
+    let data = state.comparedResults;
+    
+    // Apply search query (Item code, name, location, or group)
+    if (state.searchQuery.trim() !== '') {
+        const query = state.searchQuery.toLowerCase().trim();
+        data = data.filter(r => 
+            String(r.mãSanPham).toLowerCase().includes(query) ||
+            String(r.tênSảnPhẩm).toLowerCase().includes(query) ||
+            String(r.vịTrí).toLowerCase().includes(query) ||
+            String(r.nhómSP).toLowerCase().includes(query) ||
+            String(r.phânLoạiKSDB).toLowerCase().includes(query)
+        );
+    }
+    
+    // Apply column-specific header filters EXCEPT the current column
+    if (state.headerFilters) {
+        Object.keys(state.headerFilters).forEach(key => {
+            if (key === exceptCol) return; // Skip this filter
+            
+            const val = state.headerFilters[key];
+            if (val !== undefined && val !== null) {
+                if (Array.isArray(val)) {
+                    if (val.length > 0) {
+                        data = data.filter(r => {
+                            let cellVal = r[key];
+                            if (key === 'phânChiaKhuVực' && (!cellVal || cellVal === 'Empty')) {
+                                cellVal = 'NA';
+                            }
+                            return cellVal !== undefined && cellVal !== null && val.includes(String(cellVal));
+                        });
+                    }
+                } else if (val !== '') {
+                    const lowerVal = val.toLowerCase().trim();
+                    data = data.filter(r => {
+                        const cellVal = r[key];
+                        return cellVal !== undefined && cellVal !== null && String(cellVal).toLowerCase().includes(lowerVal);
+                    });
+                }
+            }
+        });
+    }
+    
+    return data;
+}
+
 // Render data table with 12 columns (adds location next to expiry date, removes catalog area)
 function renderTable() {
+    // Populate header filter options dynamically, excluding the active open dropdown
+    populateHeaderFilterOptions(true);
+
     const filteredData = getFilteredData();
     const totalRecords = filteredData.length;
     const totalPages = Math.ceil(totalRecords / state.rowsPerPage) || 1;
@@ -1019,17 +1069,32 @@ function updateMultiselectTriggerText(col, container) {
     }
 }
 
-function populateHeaderFilterOptions() {
+function populateHeaderFilterOptions(excludeActive = false) {
     const colsToPopulate = ['nhómSP', 'zone', 'phânLoạiKSDB', 'hànhĐộng', 'phânChiaKhuVực'];
     
+    // Find active container to exclude if requested
+    const activeContainer = document.querySelector('.multiselect-container.active');
+    const activeCol = activeContainer ? activeContainer.getAttribute('data-col') : null;
+    
     colsToPopulate.forEach(col => {
-        const uniqueValues = [...new Set(state.comparedResults.map(r => {
-            let val = r[col];
-            if (col === 'phânChiaKhuVực' && (!val || val === 'Empty')) {
-                val = 'NA';
-            }
-            return val;
-        }))]
+        if (excludeActive && col === activeCol) {
+            return; // Skip rebuilding the currently open dropdown
+        }
+        
+        const filteredSubset = getFilteredDataExcept(col);
+        const activeSelections = state.headerFilters[col] || [];
+        
+        // Collect unique values from filtered subset, but ensure currently checked options are always kept
+        const uniqueValues = [...new Set([
+            ...activeSelections,
+            ...filteredSubset.map(r => {
+                let val = r[col];
+                if (col === 'phânChiaKhuVực' && (!val || val === 'Empty')) {
+                    val = 'NA';
+                }
+                return val;
+            })
+        ])]
             .filter(val => val !== undefined && val !== null && String(val).trim() !== '')
             .sort();
             
@@ -1172,6 +1237,7 @@ document.addEventListener('click', (e) => {
         
         if (!isActive) {
             container.classList.add('active');
+            populateHeaderFilterOptions(false); // Dynamically update options of the newly opened dropdown
         }
         return;
     }
