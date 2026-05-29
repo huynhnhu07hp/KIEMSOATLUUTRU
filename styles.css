@@ -520,7 +520,10 @@ thead tr.filter-row th {
 td {
     padding: 0.65rem 0.85rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-    color: var(--text-secondary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 600;
     vertical-align: middle;
     white-space: nowrap;
 }
@@ -574,9 +577,7 @@ td.col-code {
     max-width: 100px;
 }
 
-td.col-batch {
-    font-family: monospace;
-}
+
 
 .col-expiry {
     text-align: center;
@@ -608,10 +609,7 @@ td.col-location {
     max-width: 115px;
 }
 
-td.col-lpn {
-    font-family: monospace;
-    font-weight: 550;
-}
+
 
 .col-ksdb {
     text-align: center;
@@ -643,8 +641,6 @@ td.col-action {
     word-break: break-word !important;
     overflow-wrap: break-word !important;
     line-height: 1.35;
-    font-size: 0.78rem;
-    font-weight: 550;
 }
 
 /* Badges */

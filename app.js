@@ -786,7 +786,7 @@ function renderTable() {
             <td class="col-name" title="${row.tênSảnPhẩm}"><div class="wrap-text">${row.tênSảnPhẩm}</div></td>
             <td class="col-group">${row.nhómSP || 'Empty'}</td>
             <td class="col-qty">${row.sốLượngTồn.toLocaleString('en-US')}</td>
-            <td class="col-batch"><code>${row.sốLô}</code></td>
+            <td class="col-batch">${row.sốLô}</td>
             <td class="col-expiry">${row.hạnSửDụng}</td>
             <td class="col-lpn">${row.lpn || 'NA'}</td>
             <td class="col-location">${row.vịTrí}</td>
