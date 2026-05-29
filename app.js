@@ -75,9 +75,9 @@ const state = {
         sốLượngTồn: '',
         sốLô: '',
         hạnSửDụng: '',
+        lpn: '',
         vịTrí: '',
         khuVựcLưuTrữHiệnTại: '',
-        zone: [],
         phânLoạiKSDB: [],
         hànhĐộng: [],
         phânChiaKhuVực: []
@@ -99,7 +99,8 @@ const KEY_MAP = {
     hànhĐộng: 'a',
     phânChiaKhuVực: 'r',
     vịTrí: 'v',
-    đãKhớp: 'c'
+    đãKhớp: 'c',
+    lpn: 'x'
 };
 
 const REV_KEY_MAP = {
@@ -116,7 +117,8 @@ const REV_KEY_MAP = {
     a: 'hànhĐộng',
     r: 'phânChiaKhuVực',
     v: 'vịTrí',
-    c: 'đãKhớp'
+    c: 'đãKhớp',
+    x: 'lpn'
 };
 
 function compressResults(results) {
@@ -484,6 +486,7 @@ function reconcileData() {
         
         const storageArea = String(getObjectValueByKeyPart(row, "KV Lưu trữ") || '').normalize('NFC').trim();
         const location = String(getObjectValueByKeyPart(row, "Vị trí") || '').normalize('NFC').trim();
+        const lpn = String(getObjectValueByKeyPart(row, "Mã Kiểm soát") || '').normalize('NFC').trim();
         
         // Look up item in catalog
         const catalogItem = state.catalogMap[cleanedCode];
@@ -548,7 +551,7 @@ function reconcileData() {
         if (upperLocation.startsWith("B") && upperStorageArea.includes("GIÁ TRỊ CAO")) {
             region = "Kho Lẻ";
         } else if (upperLocation.startsWith("QC") || upperLocation.startsWith("C")) {
-            region = "Kho lạnh";
+            region = "Kho Lạnh";
         } else if (upperLocation.startsWith("B") || upperLocation.startsWith("Q")) {
             region = "Kho Nhập";
         } else if (upperLocation.startsWith("M") || upperLocation.startsWith("F")) {
@@ -565,6 +568,7 @@ function reconcileData() {
             sốLượngTồn: qty,
             sốLô: batchNo,
             hạnSửDụng: expiryDate,
+            lpn: lpn,
             khuVựcLưuTrữHiệnTại: storageArea,
             khuVựcTheoDanhMục: catalogArea,
             zone: zone,
@@ -633,13 +637,14 @@ elements.changeFilesBtn.addEventListener('click', () => {
 function getFilteredData() {
     let data = state.comparedResults;
     
-    // Apply search query (Item code, name, location, or group)
+    // Apply search query (Item code, name, location, LPN, or group)
     if (state.searchQuery.trim() !== '') {
         const query = state.searchQuery.toLowerCase().trim();
         data = data.filter(r => 
             String(r.mãSanPham).toLowerCase().includes(query) ||
             String(r.tênSảnPhẩm).toLowerCase().includes(query) ||
             String(r.vịTrí).toLowerCase().includes(query) ||
+            String(r.lpn).toLowerCase().includes(query) ||
             String(r.nhómSP).toLowerCase().includes(query) ||
             String(r.phânLoạiKSDB).toLowerCase().includes(query)
         );
@@ -685,6 +690,7 @@ function getFilteredDataExcept(exceptCol) {
             String(r.mãSanPham).toLowerCase().includes(query) ||
             String(r.tênSảnPhẩm).toLowerCase().includes(query) ||
             String(r.vịTrí).toLowerCase().includes(query) ||
+            String(r.lpn).toLowerCase().includes(query) ||
             String(r.nhómSP).toLowerCase().includes(query) ||
             String(r.phânLoạiKSDB).toLowerCase().includes(query)
         );
@@ -769,7 +775,7 @@ function renderTable() {
         
         // Location region badge class
         let regionBadgeClass = 'badge-secondary';
-        if (row.phânChiaKhuVực === 'Kho lạnh') regionBadgeClass = 'badge-info';
+        if (row.phânChiaKhuVực === 'Kho Lạnh') regionBadgeClass = 'badge-info';
         else if (row.phânChiaKhuVực === 'Kho Nhập') regionBadgeClass = 'badge-primary';
         else if (row.phânChiaKhuVực === 'Kho Lẻ') regionBadgeClass = 'badge-success';
         else if (row.phânChiaKhuVực === 'ĐGC2') regionBadgeClass = 'badge-warning';
@@ -782,9 +788,9 @@ function renderTable() {
             <td class="col-qty">${row.sốLượngTồn.toLocaleString('en-US')}</td>
             <td class="col-batch"><code>${row.sốLô}</code></td>
             <td class="col-expiry">${row.hạnSửDụng}</td>
+            <td class="col-lpn">${row.lpn || 'NA'}</td>
             <td class="col-location">${row.vịTrí}</td>
             <td class="col-area-current"><div class="wrap-text">${row.khuVựcLưuTrữHiệnTại}</div></td>
-            <td class="col-zone"><div class="wrap-text">${row.zone}</div></td>
             <td class="col-ksdb">${row.phânLoạiKSDB}</td>
             <td class="col-action" style="color: ${row.đãKhớp ? 'var(--success)' : 'var(--danger)'}; font-weight: 600;">${row.hànhĐộng}</td>
             <td class="col-region">${(!row.phânChiaKhuVực || row.phânChiaKhuVực === 'Empty') ? 'NA' : row.phânChiaKhuVực}</td>
@@ -863,6 +869,10 @@ function showRowDetails(row) {
             <div class="detail-item">
                 <div class="detail-label">Expiry Date</div>
                 <div class="detail-val">${row.hạnSửDụng}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">LPN</div>
+                <div class="detail-val" style="font-weight: 600;">${row.lpn || 'NA'}</div>
             </div>
             
             <div class="detail-compare-box ${row.đãKhớp ? 'match' : ''}">
@@ -1014,8 +1024,9 @@ elements.btnExport.addEventListener('click', () => {
         "Stock Qty": r.sốLượngTồn,
         "Batch No.": r.sốLô,
         "Expiry Date": r.hạnSửDụng,
+        "LPN": r.lpn || 'NA',
+        "Location": r.vịTrí,
         "Current Area": r.khuVựcLưuTrữHiệnTại,
-        "Zone": r.zone,
         "KSDB Type": r.phânLoạiKSDB,
         "Action": r.hànhĐộng,
         "Team": (!r.phânChiaKhuVực || r.phânChiaKhuVực === 'Empty') ? 'NA' : r.phânChiaKhuVực
@@ -1032,11 +1043,12 @@ elements.btnExport.addEventListener('click', () => {
         { wch: 20 }, // D: Stock Qty
         { wch: 15 }, // E: Batch No.
         { wch: 22 }, // F: Expiry Date
-        { wch: 32 }, // G: Current Area
-        { wch: 18 }, // H: Zone
-        { wch: 18 }, // I: KSDB Type
-        { wch: 32 }, // J: Action
-        { wch: 18 }  // K: Team
+        { wch: 18 }, // G: LPN
+        { wch: 18 }, // H: Location
+        { wch: 32 }, // I: Current Area
+        { wch: 18 }, // J: KSDB Type
+        { wch: 32 }, // K: Action
+        { wch: 18 }  // L: Team
     ];
     worksheet['!cols'] = wscols;
     
@@ -1070,7 +1082,7 @@ function updateMultiselectTriggerText(col, container) {
 }
 
 function populateHeaderFilterOptions(excludeActive = false) {
-    const colsToPopulate = ['nhómSP', 'zone', 'phânLoạiKSDB', 'hànhĐộng', 'phânChiaKhuVực'];
+    const colsToPopulate = ['nhómSP', 'phânLoạiKSDB', 'hànhĐộng', 'phânChiaKhuVực'];
     
     // Find active container to exclude if requested
     const activeContainer = document.querySelector('.multiselect-container.active');
@@ -1155,9 +1167,9 @@ function resetHeaderFilters() {
         sốLượngTồn: '',
         sốLô: '',
         hạnSửDụng: '',
+        lpn: '',
         vịTrí: '',
         khuVựcLưuTrữHiệnTại: '',
-        zone: [],
         phânLoạiKSDB: [],
         hànhĐộng: [],
         phânChiaKhuVực: []

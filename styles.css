@@ -602,12 +602,15 @@ td.col-location {
     text-align: center;
 }
 
-.col-zone {
+.col-lpn {
     text-align: center;
-    min-width: 160px;
-    max-width: 220px;
-    white-space: normal !important;
-    word-break: break-word !important;
+    min-width: 95px;
+    max-width: 115px;
+}
+
+td.col-lpn {
+    font-family: monospace;
+    font-weight: 550;
 }
 
 .col-ksdb {
