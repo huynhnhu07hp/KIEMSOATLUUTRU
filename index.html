@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KSDB Special Control Drug & Inventory Reconciliation System</title>
+    <meta name="description" content="Intelligent static web app to reconcile stock locations, special control classifications (poisonous, prohibited drugs) and catalog descriptions.">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Compact Application Header -->
+        <header class="glass-panel" id="main-header">
+            <div class="header-left">
+                <div class="brand">
+                    <div class="brand-icon" id="header-brand-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2z"/>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <h1>KSDB Inventory Reconciliation</h1>
+                        <p>Physical Stock Location Control</p>
+                    </div>
+                </div>
+                <div class="header-status" id="offline-badge" style="margin-left: 1rem;">
+                    <span class="badge badge-success">🟢 Local Offline</span>
+                </div>
+            </div>
+
+            <div class="header-right" style="display: flex; gap: 0.5rem; align-items: center;">
+                <button class="change-files-btn" id="change-files-btn" title="Upload different Excel files">⚙️ Change Files</button>
+                <button class="guide-btn" id="guide-btn" title="Show user guide">📖 User Guide</button>
+            </div>
+        </header>
+
+        <!-- Drag & Drop Upload Section (Hidden automatically when data is loaded) -->
+        <main>
+            <section class="upload-container" id="upload-container" aria-label="Document Upload Area">
+                <!-- Dropzone 1: Inventory stock list -->
+                <div class="glass-panel dropzone" id="dropzone-inventory" tabindex="0" aria-label="Upload inventory stock report">
+                    <div class="dropzone-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                    </div>
+                    <h3>Inventory Stock by Location</h3>
+                    <p>Select or drag & drop <strong>BAOCAOTONTHEOVITRI.xlsx</strong> here</p>
+                    <input type="file" id="file-inventory" accept=".xlsx, .xls" style="display: none;">
+                    <div class="file-info" id="inventory-file-info"></div>
+                </div>
+
+                <!-- Dropzone 2: Standard Item Catalog -->
+                <div class="glass-panel dropzone" id="dropzone-catalog" tabindex="0" aria-label="Upload item catalog">
+                    <div class="dropzone-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path>
+                            <path d="M12 6v6l4 2"></path>
+                        </svg>
+                    </div>
+                    <h3>Standard Item Catalog</h3>
+                    <p>Select or drag & drop <strong>DANHMUCHANGHOA.xlsx</strong> here</p>
+                    <input type="file" id="file-catalog" accept=".xlsx, .xls" style="display: none;">
+                    <div class="file-info" id="catalog-file-info"></div>
+                </div>
+            </section>
+
+            <!-- Process button section -->
+            <div class="process-container" id="process-container">
+                <button class="btn btn-primary" id="btn-process" disabled>
+                    ⚡ Run Reconciliation Audit
+                </button>
+            </div>
+
+            <!-- Reconciliation Results Panel -->
+            <section class="glass-panel results-panel" id="results-panel" aria-label="Reconciliation Results">
+                <div class="results-header">
+                    <div class="results-title">
+                        <h2>Data Reconciliation Results</h2>
+                        <p>Double-click any row to view detailed comparison</p>
+                    </div>
+                    
+                    <!-- Compact Inline Stats Dashboard (Visible when data loaded) -->
+                    <div class="inline-stats" id="inline-stats">
+                        <div class="inline-stat-pill">
+                            <span>Total Rows:</span> <span class="value" id="stat-total">0</span>
+                        </div>
+                        <div class="inline-stat-pill success">
+                            <span>Matched:</span> <span class="value" id="stat-match">0</span>
+                        </div>
+                        <div class="inline-stat-pill danger">
+                            <span>Mismatches:</span> <span class="value" id="stat-mismatch">0</span>
+                        </div>
+                        <div class="inline-stat-pill info">
+                            <span>Match Rate:</span> <span class="value" id="stat-rate">0%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="results-actions">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="search-input" placeholder="Search item code, name, location, group...">
+                        </div>
+                        <button class="btn btn-success" id="btn-export" title="Export current filtered results to Excel">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Export
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Results Main Data Table (Highly Readable 12 Columns with Integrated Filters) -->
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="col-code">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Item Code</span>
+                                        <input type="text" class="header-filter-input" data-col="mãSanPham" placeholder="Filter...">
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-name">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Item Description</span>
+                                        <input type="text" class="header-filter-input" data-col="tênSảnPhẩm" placeholder="Filter...">
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-group">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Item Group</span>
+                                        <div class="multiselect-container" id="filter-group-container" data-col="nhómSP">
+                                            <div class="multiselect-trigger">
+                                                <span class="multiselect-selected-text">All</span>
+                                                <span class="multiselect-arrow">▼</span>
+                                            </div>
+                                            <div class="multiselect-dropdown"></div>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-qty">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Stock Qty</span>
+                                        <input type="text" class="header-filter-input" data-col="sốLượngTồn" placeholder="Filter...">
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-batch">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Batch No.</span>
+                                        <input type="text" class="header-filter-input" data-col="sốLô" placeholder="Filter...">
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-expiry">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Expiry Date</span>
+                                        <input type="text" class="header-filter-input" data-col="hạnSửDụng" placeholder="Filter...">
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-location">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Location</span>
+                                        <input type="text" class="header-filter-input" data-col="vịTrí" placeholder="Filter...">
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-area-current">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Current Area</span>
+                                        <input type="text" class="header-filter-input" data-col="khuVựcLưuTrữHiệnTại" placeholder="Filter...">
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-zone">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Zone</span>
+                                        <div class="multiselect-container" id="filter-zone-container" data-col="zone">
+                                            <div class="multiselect-trigger">
+                                                <span class="multiselect-selected-text">All</span>
+                                                <span class="multiselect-arrow">▼</span>
+                                            </div>
+                                            <div class="multiselect-dropdown"></div>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-ksdb">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">KSDB Type</span>
+                                        <div class="multiselect-container" id="filter-ksdb-container" data-col="phânLoạiKSDB">
+                                            <div class="multiselect-trigger">
+                                                <span class="multiselect-selected-text">All</span>
+                                                <span class="multiselect-arrow">▼</span>
+                                            </div>
+                                            <div class="multiselect-dropdown"></div>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-action">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Action</span>
+                                        <div class="multiselect-container" id="filter-action-container" data-col="hànhĐộng">
+                                            <div class="multiselect-trigger">
+                                                <span class="multiselect-selected-text">All</span>
+                                                <span class="multiselect-arrow">▼</span>
+                                            </div>
+                                            <div class="multiselect-dropdown"></div>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th scope="col" class="col-region">
+                                    <div class="header-cell-container">
+                                        <span class="header-label">Team</span>
+                                        <div class="multiselect-container" id="filter-region-container" data-col="phânChiaKhuVực">
+                                            <div class="multiselect-trigger">
+                                                <span class="multiselect-selected-text">All</span>
+                                                <span class="multiselect-arrow">▼</span>
+                                            </div>
+                                            <div class="multiselect-dropdown"></div>
+                                        </div>
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- Populated dynamically via app.js -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Table Pagination -->
+                <div class="pagination">
+                    <div class="pagination-info" id="pagination-info">
+                        Showing 0 rows
+                    </div>
+                    <div class="pagination-controls">
+                        <button class="page-btn" id="page-prev" disabled aria-label="Previous Page">&lt;</button>
+                        <div id="page-numbers" style="display: flex; gap: 0.25rem;"></div>
+                        <button class="page-btn" id="page-next" disabled aria-label="Next Page">&gt;</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Double-click Row Detailed Modal -->
+    <div class="modal-overlay" id="detail-modal" aria-hidden="true" role="dialog">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3>Product Reconciliation Details</h3>
+                <button class="modal-close" id="modal-close" aria-label="Close Window">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- User Guide Carousel Modal -->
+    <div class="modal-overlay" id="guide-modal" aria-hidden="true" role="dialog">
+        <div class="modal-container" style="max-width: 900px; width: 95%;">
+            <div class="modal-header">
+                <h3>User Guide & Instructions</h3>
+                <button class="modal-close" id="guide-modal-close" aria-label="Close Window">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 1.25rem;">
+                <div class="guide-carousel">
+                    <div class="guide-slides">
+                        <div class="guide-slide active" data-step="1">
+                            <h4 style="margin-bottom: 0.5rem; color: var(--primary);">Bước 1: Quản lý tệp tin và Xem hướng dẫn</h4>
+                            <p style="margin-bottom: 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+                                Trên thanh công cụ chính (phía góc trên bên phải), bạn có hai tính năng quan trọng:<br>
+                                - <strong>Nút ⚙️ Change Files (1):</strong> Nhấp chọn để mở lại khu vực tải lên các tệp dữ liệu Excel khi cần cập nhật hoặc thay đổi dữ liệu đối chiếu mới.<br>
+                                - <strong>Nút 📖 User Guide (2):</strong> Nhấp chọn để mở bảng hướng dẫn sử dụng nhanh này bất cứ lúc nào.
+                            </p>
+                            <img src="guide_images/guide_img1.png" alt="Bước 1 Hướng dẫn" style="width: 100%; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: var(--shadow-main);">
+                        </div>
+                        <div class="guide-slide" data-step="2">
+                            <h4 style="margin-bottom: 0.5rem; color: var(--primary);">Bước 2: Tải lên các file Excel tồn kho và danh mục tương ứng</h4>
+                            <p style="margin-bottom: 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+                                Thực hiện kéo thả hoặc nhấp chọn để tải lên 2 tệp Excel dữ liệu bắt buộc:<br>
+                                - Khung bên trái: Tải lên tệp báo cáo tồn kho thực tế theo vị trí <strong>BAOCAOTONTHEOVITRI.xlsx</strong>.<br>
+                                - Khung bên phải: Tải lên tệp danh mục hàng hóa chuẩn của hệ thống <strong>DANHMUCHANGHOA.xlsx</strong>.<br>
+                                Sau khi hoàn thành tải lên cả 2 tệp, nhấp vào nút <strong>⚡ Run Reconciliation Audit</strong> để hệ thống tiến hành đối chiếu tự động dữ liệu vị trí và phân loại KSĐB.
+                            </p>
+                            <img src="guide_images/guide_img4.jpg" alt="Bước 2 Hướng dẫn" style="width: 100%; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: var(--shadow-main);">
+                        </div>
+                        <div class="guide-slide" data-step="3">
+                            <h4 style="margin-bottom: 0.5rem; color: var(--primary);">Bước 3: Theo dõi các chỉ số thống kê đối chiếu tổng quan</h4>
+                            <p style="margin-bottom: 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+                                Bảng thống kê chỉ số (Inline Stats Dashboard) hiển thị trực tiếp tại tiêu đề bảng kết quả đối chiếu giúp theo dõi nhanh hiệu năng quản lý lưu trữ kho hàng:<br>
+                                - <strong>Total Rows:</strong> Tổng số dòng sản phẩm được trích xuất và đối chiếu từ file tồn vị trí.<br>
+                                - <strong>Matched:</strong> Số dòng sản phẩm lưu trữ đúng khu vực quy định (khớp thông tin giữa 2 file).<br>
+                                - <strong>Mismatches:</strong> Số dòng sản phẩm bị phát hiện sai lệch vị trí hoặc không đúng khu vực chỉ định.<br>
+                                - <strong>Match Rate:</strong> Tỷ lệ (%) chính xác của việc lưu kho hiện tại.
+                            </p>
+                            <img src="guide_images/guide_img3.png" alt="Bước 3 Hướng dẫn" style="width: 100%; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: var(--shadow-main);">
+                        </div>
+                        <div class="guide-slide" data-step="4">
+                            <h4 style="margin-bottom: 0.5rem; color: var(--primary);">Bước 4: Tìm kiếm, lọc nâng cao, lọc đa nhiệm và xuất kết quả</h4>
+                            <p style="margin-bottom: 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+                                Hệ thống hỗ trợ bộ lọc thông minh tích hợp trực tiếp trên tiêu đề các cột của bảng dữ liệu:<br>
+                                - <strong>Tìm kiếm & Lọc nhanh:</strong> Nhập từ khóa tại ô tìm kiếm chung hoặc ô `Filter...` ở từng cột (như Item Code, Location, v.v.).<br>
+                                - <strong>Lọc đa nhiệm (Multi-select Checkbox):</strong> Tại các cột phân loại như Item Group, Zone, KSDB Type, Action, Team, nhấp vào phễu lọc để tích chọn nhiều giá trị cần xem đồng thời.<br>
+                                - <strong>Xuất kết quả:</strong> Nhấp nút <strong>Export</strong> ở góc trên để tải file Excel kết quả đã lọc về máy tính.
+                            </p>
+                            <img src="guide_images/guide_img5.png" alt="Bước 4 Hướng dẫn" style="width: 100%; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: var(--shadow-main);">
+                        </div>
+                    </div>
+                    <div class="guide-controls" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem;">
+                        <button class="btn btn-secondary page-btn" id="guide-prev" style="width: auto; padding: 0.5rem 1rem;">&larr; Quay lại</button>
+                        <span id="guide-step-indicator" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Bước 1 / 4</span>
+                        <button class="btn btn-primary" id="guide-next" style="width: auto; padding: 0.5rem 1rem;">Tiếp theo &rarr;</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SheetJS Library CDNs (Production-grade, secure, standard) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Core Application Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
